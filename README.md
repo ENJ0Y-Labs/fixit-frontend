@@ -157,8 +157,8 @@ The FastAPI backend is implemented in the separate [fixit-backend repository](ht
 
 ### API conventions
 
-- Proposed API base: `http://localhost:3000/api/v1` for local development. Each app reads its public base URL from `VITE_API_BASE_URL`.
-- Every route below is relative to that base URL. Example: `GET /auth/me` resolves to `http://localhost:3000/api/v1/auth/me`.
+- Proposed API base: `http://localhost:8000/api/v1` for local development. Each app reads its public base URL from `VITE_API_BASE_URL`.
+- Every route below is relative to that base URL. Example: `GET /auth/me` resolves to `http://localhost:8000/api/v1/auth/me`.
 - Use JSON for request and response bodies except file uploads.
 - Recommended success envelope: `{ "data": <resource-or-list> }`. Recommended error envelope: `{ "error": { "code": "VALIDATION_ERROR", "message": "Readable message", "details": {} } }`.
 - Lists should return `{ "data": { "items": [], "nextCursor": null } }`; accept `limit` and opaque `cursor` query parameters. Define server-side maximum page sizes.
