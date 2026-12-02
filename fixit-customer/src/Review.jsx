@@ -9,12 +9,15 @@ function Review({ job, onClose, onSubmit }) {
     const dialogRef = useRef(null);
     const closeButtonRef = useRef(null);
     const onCloseRef = useRef(onClose);
-    onCloseRef.current = onClose;
     const [rating, setRating] = useState(0);
     const [comment, setComment] = useState('');
     const [anonymous, setAnonymous] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
 
     useEffect(() => {
         const previouslyFocused = document.activeElement;
