@@ -8,6 +8,8 @@ const RATING_LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
 function Review({ job, onClose, onSubmit }) {
     const dialogRef = useRef(null);
     const closeButtonRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
     const [rating, setRating] = useState(0);
     const [comment, setComment] = useState('');
     const [anonymous, setAnonymous] = useState(false);
@@ -23,7 +25,7 @@ function Review({ job, onClose, onSubmit }) {
         function handleDialogKeyDown(event) {
             if (event.key === 'Escape') {
                 event.preventDefault();
-                onClose?.();
+                onCloseRef.current?.();
                 return;
             }
             if (event.key !== 'Tab') return;
@@ -46,7 +48,7 @@ function Review({ job, onClose, onSubmit }) {
             document.body.style.overflow = previousOverflow;
             if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
         };
-    }, [onClose]);
+    }, []);
 
     const handleSubmit = async () => {
         if (!rating || submitting) return;
