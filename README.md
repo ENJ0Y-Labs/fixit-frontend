@@ -354,3 +354,21 @@ The product requirements document describes the current three-application reposi
 All three applications import `shared/fixit-design-system.css`. It defines the common FixIt visual foundation: typography, colour and status tokens, spacing, radii, shadows, focus treatment, primary/secondary action styling, and desktop workspace dimensions.
 
 Customer, provider, and admin screens retain separate navigation, workflows, and feature components. The shared stylesheet is intentionally limited to presentation consistency; it does not merge application state or introduce backend behavior. Keep mobile navigation patterns app-specific where their interaction models differ, and update the shared tokens before introducing new global visual values.
+
+
+## Notifications and uploads API
+
+The backend implements the role-scoped notification routes already exposed by the customer and provider API modules:
+
+- `GET /customer/me/notifications` and `PATCH /customer/me/notifications/{notificationId}`
+- `GET /provider/me/notifications` and `PATCH /provider/me/notifications/{notificationId}`
+- `POST /uploads` using multipart fields `file`, `purpose`, and optional `jobId`
+- `GET /uploads?jobId={jobId}&purpose={purpose}` for authorized upload metadata
+- `GET /uploads/{uploadId}` for authenticated private file access
+- `GET /public/uploads/{uploadId}` for the currently selected active provider avatar only
+
+Customer API helpers include `uploadProfileImage(file)` and `uploadJobImage(jobId, file)`. Provider helpers include `uploadProfileImage(file)`, `uploadVerificationDocument(file)`, and `uploadJobImage(jobId, file)`. They send `FormData`; the shared API client deliberately lets the browser set the multipart boundary. Do not set a multipart `Content-Type` header manually.
+
+The upload service accepts PDF/JPEG/PNG/WebP subject to purpose-specific rules and a 10 MiB limit. The backend, not the browser, enforces file signatures, authentication, ownership, and private download access. Profile image and job-image UI still needs to consume the returned metadata and display upload progress/errors before those workflows are considered fully integrated. Existing local/demo screens remain clearly separate from persisted backend data.
+
+Email notifications use the backend's configured Mailgun adapter. In-app notification feeds are persistent. The event set currently covers new bids, accepted bids, completed jobs, and new reviews. Messaging remains excluded by the product rules.
