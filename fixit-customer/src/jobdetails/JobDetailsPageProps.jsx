@@ -19,6 +19,7 @@ function JobDetailsPageProps({
     priceSubtext,
     paymentId,
     onPayment,
+    onReview,
     progresstimeline = [],
 }) {
     const photoInputRef = useRef(null);
@@ -76,7 +77,8 @@ function JobDetailsPageProps({
                     <h2>PAYMENT OVERVIEW</h2>
                     <div className="payment-amount-row"><span>{status === 'AWAITING BIDS' ? 'Estimated Budget' : 'Agreed Price'}</span><strong>{amountLabel}</strong></div>
                     {priceSubtext && <p className="job-payment-status">Payment status: {priceSubtext}</p>}
-                    {paymentId || priceSubtext ? <><button type="button" className="dark-button full-width" onClick={onPayment} disabled={!onPayment || status === 'CANCELLED'}>View payment details</button><p className="warning-text">Payment status and processing are confirmed by the server.</p></> : <p className="job-detail-muted">No payment details have been provided for this job.</p>}
+                    {paymentId || priceSubtext ? <><button type="button" className="dark-button full-width" onClick={onPayment} disabled={!onPayment || status === 'CANCELLED'}>View payment details</button><p className="warning-text">Payment availability is confirmed by the server.</p></> : <p className="job-detail-muted">No payment details have been provided for this job.</p>}
+                    {status === 'COMPLETED' && <button type="button" className="outline-button full-width" onClick={onReview} disabled={!onReview}>Write a review</button>}
                 </section>
 
                 <section className="location-details-card">
