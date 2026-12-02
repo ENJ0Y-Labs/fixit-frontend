@@ -215,17 +215,6 @@ function App() {
     }
 
     const [activePage, setActivePage] = useState(() => resolvePage(window.location.hash));
-    function handleDemoLogin() {
-        const user = createDemoUser('admin');
-        writeDemoSession(user);
-        setDemoUser(user);
-        setDemoStatus('ready');
-    }
-    function handleDemoLogout() {
-        clearDemoSession('admin');
-        setDemoUser(null);
-        setDemoStatus('login');
-    }
     const [menuOpen, setMenuOpen] = useState(false);
     const sidebarRef = useRef(null);
     const menuButtonRef = useRef(null);
