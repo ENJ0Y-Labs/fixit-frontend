@@ -26,8 +26,9 @@ function Payment({ job, onBack }) {
                     <section className="order-summary">
                         <OrderSummary
                             title={job?.title}
-                            provider={job?.provider || job?.providerName}
-                            price={job?.agreedPrice ?? job?.price ?? job?.priceValue ?? null}
+                            provider={job?.provider?.name || job?.providerName || job?.provider}
+                            id={job?.id || 'Not available'}
+                            price={job?.agreedPrice ?? job?.agreedprice ?? job?.price ?? job?.priceValue ?? null}
                         />
                     </section>
                     <button type="button" className="help-card" onClick={onBack}>
