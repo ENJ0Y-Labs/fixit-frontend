@@ -236,6 +236,14 @@ function CustomerWorkspace({ user, onLogout }) {
         navigate('myJobs');
     };
 
+    const handleReviewSubmit = async (payload) => {
+        if (!selectedJobId) throw new Error('The selected job could not be identified.');
+        const response = await customerApi.createReview(selectedJobId, payload);
+        const review = response?.data ?? response;
+        if (!review?.id) throw new Error('The server did not confirm that your review was saved.');
+        navigate('myJobs');
+    };
+
     const handleJobPosted = async (draft) => {
         const response = await customerApi.createJob({
             title: draft.title,
@@ -281,11 +289,11 @@ function CustomerWorkspace({ user, onLogout }) {
             case 'postJob':
                 return <PostJob onBack={() => navigate('myJobs')} onJobPosted={handleJobPosted} />;
             case 'jobDetails':
-                return <JobDetails job={selectedJob} loading={detailLoading} error={detailError} onRetry={retryJobDetails} onBack={() => navigate('myJobs')} onPayment={() => navigate('payment', selectedJob)} onCancel={handleCancelJob} />;
+                return <JobDetails job={selectedJob} loading={detailLoading} error={detailError} onRetry={retryJobDetails} onBack={() => navigate('myJobs')} onPayment={() => navigate('payment', selectedJob)} onCancel={handleCancelJob} onReview={() => navigate('review', selectedJob)} />;
             case 'payment':
-                return <Payment job={selectedJob} onBack={() => navigate('jobDetails', selectedJob)} onPaymentComplete={() => navigate('review', selectedJob)} />;
+                return <Payment job={selectedJob} onBack={() => navigate('jobDetails', selectedJob)} />;
             case 'review':
-                return <Review job={selectedJob} onClose={() => navigate('myJobs')} onSubmit={() => navigate('myJobs')} />;
+                return <Review job={selectedJob} onClose={() => navigate('myJobs')} onSubmit={handleReviewSubmit} />;
             case 'account':
                 return <Account />;
             case 'notFound':
