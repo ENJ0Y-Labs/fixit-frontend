@@ -125,7 +125,8 @@ function AdminLogin({ onAuthenticated }) {
         }
         setSubmitting(true);
         try {
-            if (isDemoAuthEnabled() && isDemoCredentials(email, password)) {
+            if (isDemoAuthEnabled() && email.trim().toLowerCase() === 'demo@fixit.local') {
+                if (!isDemoCredentials(email, password)) throw new Error('The demo email or password is incorrect.');
                 const user = createDemoUser('admin');
                 writeDemoSession(user);
                 onAuthenticated(user);
