@@ -114,7 +114,7 @@ describe('customer API client', () => {
 
         await expect(client.get('/customer/me')).rejects.toMatchObject({
             name: 'ApiError',
-            code: 'HTTP_ERROR',
+            code: 'NOT_CONFIRMED',
             status: 401,
             message: 'Backend-owned message',
             payload,
