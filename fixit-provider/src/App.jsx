@@ -3,6 +3,7 @@ import './App.css';
 import { FixitAsyncBoundary } from './FixitAsyncBoundary.jsx';
 import { authApi } from './api/auth.js';
 import { ApiError } from './api/client.js';
+import { providerApi } from './api/provider.js';
 import './DemoAuth.css';
 import { clearDemoSession, createDemoUser, isDemoAuthEnabled, isDemoCredentials, readDemoSession, writeDemoSession } from '../../shared/demo-auth.js';
 
@@ -152,9 +153,49 @@ function PlaceholderPage({ page }) {
     return <div className="page-placeholder"><p className="eyebrow">Provider workspace</p><h1>{page}</h1><p className="text-muted">This section will be built in its own feature phase.</p><section className="card"><span className="status-badge status-neutral">Coming in a later phase</span><h2 style={{ marginTop: '18px' }}>Your {page.toLowerCase()} workspace</h2><p className="text-muted" style={{ marginBottom: 0 }}>The navigation and responsive application shell are ready. This screen does not connect to a backend or save account data yet.</p></section></div>;
 }
 
+function responseData(response) {
+    return response?.data ?? response ?? {};
+}
+
+function responseItems(response) {
+    const data = responseData(response);
+    const items = Array.isArray(data) ? data : data?.items;
+    if (!Array.isArray(items)) throw new Error('The server returned an invalid list response.');
+    return items;
+}
+
+function normalizeOpportunity(record) {
+    return {
+        id: String(record.id),
+        title: record.title || 'Untitled job',
+        category: record.category || 'Other',
+        description: record.description || '',
+        location: record.location || 'Location shared after acceptance',
+        budget: Number(record.budget ?? 0),
+        urgency: record.urgency || 'Not specified',
+        postedAt: record.postedAt || '',
+        duration: 'Not specified',
+        bids: Number(record.responseCount ?? 0),
+        status: record.status === 'AWAITING_BIDS' ? 'OPEN' : record.status,
+        stale: false,
+    };
+}
+
+function normalizeManagedJob(record) {
+    return {
+        ...record,
+        id: String(record.id),
+        agreedAmount: record.agreedAmount == null ? null : Number(record.agreedAmount),
+        updatedAt: record.updatedAt || record.expectedUpdatedAt || null,
+        allowedTransitions: Array.isArray(record.allowedTransitions) ? record.allowedTransitions : [],
+    };
+}
+
 function ProviderWorkspace({ onLogout }) {
     const [activePage, setActivePage] = useState(() => resolvePage(window.location.hash));
     const [menuOpen, setMenuOpen] = useState(false);
+    const [remoteData, setRemoteData] = useState({ page: '', status: 'loading', items: [], summary: null, payoutStatus: null });
+    const [reloadKey, setReloadKey] = useState(0);
     const sidebarRef = useRef(null);
     const menuButtonRef = useRef(null);
 
@@ -175,6 +216,40 @@ function ProviderWorkspace({ onLogout }) {
             if (sidebarRef.current?.contains(document.activeElement)) menuButtonRef.current?.focus();
         };
     }, [menuOpen]);
+
+    useEffect(() => {
+        const remotePages = ['Available Jobs', 'My Jobs', 'Earnings', 'Reviews'];
+        if (!remotePages.includes(activePage)) return undefined;
+        let active = true;
+        setRemoteData({ page: activePage, status: 'loading', items: [], summary: null, payoutStatus: null });
+        async function load() {
+            try {
+                let items = [];
+                let summary = null;
+                let payoutStatus = null;
+                if (activePage === 'Available Jobs') {
+                    const response = await providerApi.listOpportunities({ limit: 50 });
+                    items = responseItems(response).map(normalizeOpportunity);
+                } else if (activePage === 'My Jobs') {
+                    const response = await providerApi.listMyJobs({ limit: 100 });
+                    items = responseItems(response).map(normalizeManagedJob);
+                } else if (activePage === 'Earnings') {
+                    const response = responseData(await providerApi.getEarnings({ limit: 100 }));
+                    items = Array.isArray(response.items) ? response.items : [];
+                    payoutStatus = response.payoutStatus || 'UNAVAILABLE';
+                } else {
+                    const response = responseData(await providerApi.listReviews({ limit: 100 }));
+                    items = Array.isArray(response.items) ? response.items : [];
+                    summary = response.summary || null;
+                }
+                if (active) setRemoteData({ page: activePage, status: items.length ? 'ready' : 'empty', items, summary, payoutStatus });
+            } catch (error) {
+                if (active) setRemoteData({ page: activePage, status: 'error', items: [], summary: null, payoutStatus: null, error });
+            }
+        }
+        load();
+        return () => { active = false; };
+    }, [activePage, reloadKey]);
 
     useEffect(() => {
         function handleHashChange() { setActivePage(resolvePage(window.location.hash)); setMenuOpen(false); }
@@ -205,7 +280,7 @@ function ProviderWorkspace({ onLogout }) {
                 <div className="provider-content">
                     <FixitAsyncBoundary key={activePage}>
                         <div key={activePage} className="fixit-page-transition">
-                            {activePage === 'Dashboard' ? <DashboardPage onNavigate={navigateTo} /> : activePage === 'My Profile' ? <ProfilePage /> : ['My Services', 'Availability'].includes(activePage) ? <ServicesAvailabilityPage section={activePage} /> : activePage === 'Available Jobs' ? <AvailableJobsPage /> : activePage === 'Job Details' ? <AvailableJobsPage initialSelectedJobId="job-201" /> : activePage === 'My Jobs' ? <MyJobsPage /> : activePage === 'Earnings' ? <EarningsPage /> : activePage === 'Reviews' ? <ReviewsPage /> : activePage === 'Settings' ? <SettingsPage /> : <PlaceholderPage page={activePage} />}
+                            {activePage === 'Dashboard' ? <DashboardPage onNavigate={navigateTo} /> : activePage === 'My Profile' ? <ProfilePage /> : ['My Services', 'Availability'].includes(activePage) ? <ServicesAvailabilityPage section={activePage} /> : activePage === 'Available Jobs' ? <AvailableJobsPage dataState={remoteData.page === activePage ? remoteData.status : 'loading'} jobs={remoteData.items} onRetry={() => setReloadKey((key) => key + 1)} onSubmitBid={async (jobId, payload) => responseData(await providerApi.submitBid(jobId, payload)).bid} /> : activePage === 'Job Details' ? <AvailableJobsPage initialSelectedJobId={null} dataState="empty" jobs={[]} /> : activePage === 'My Jobs' ? <MyJobsPage dataState={remoteData.page === activePage ? remoteData.status : 'loading'} jobs={remoteData.items} onRetry={() => setReloadKey((key) => key + 1)} onTransitionJob={async (jobId, payload) => normalizeManagedJob(responseData(await providerApi.updateJobProgress(jobId, payload)).job)} /> : activePage === 'Earnings' ? <EarningsPage dataState={remoteData.page === activePage ? remoteData.status : 'loading'} records={remoteData.items} payoutStatus={remoteData.payoutStatus} /> : activePage === 'Reviews' ? <ReviewsPage dataState={remoteData.page === activePage ? remoteData.status : 'loading'} reviews={remoteData.items} summary={remoteData.summary} /> : activePage === 'Settings' ? <SettingsPage /> : <PlaceholderPage page={activePage} />}
                         </div>
                     </FixitAsyncBoundary>
                 </div>
