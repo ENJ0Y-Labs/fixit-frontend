@@ -362,6 +362,8 @@ The backend implements the role-scoped notification routes already exposed by th
 
 - `GET /customer/me/notifications` and `PATCH /customer/me/notifications/{notificationId}`
 - `GET /provider/me/notifications` and `PATCH /provider/me/notifications/{notificationId}`
+- `GET /admin/me/notifications` and `PATCH /admin/me/notifications/{notificationId}`
+- `GET /admin/providers/{providerId}/documents` for private provider verification document metadata
 - `POST /uploads` using multipart fields `file`, `purpose`, and optional `jobId`
 - `GET /uploads?jobId={jobId}&purpose={purpose}` for authorized upload metadata
 - `GET /uploads/{uploadId}` for authenticated private file access
