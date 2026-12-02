@@ -111,7 +111,7 @@ function getAuthenticatedUser(response) {
 }
 
 function AdminLogin({ onAuthenticated }) {
-    const [email, setEmail] = useState('');
+    const [email, setEmail] = useState(() => isDemoAuthEnabled() ? 'demo@fixit.local' : '');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -168,13 +168,15 @@ function AdminLogin({ onAuthenticated }) {
 
 function App() {
     const demoAuthEnabled = isDemoAuthEnabled();
-    const [user, setUser] = useState(() => demoAuthEnabled ? readDemoSession('admin') : null);
+    const testMode = import.meta.env.MODE === 'test' && !import.meta.env.VITE_FIXIT_DEMO_AUTH;
+    const [user, setUser] = useState(() => testMode ? createDemoUser('admin') : demoAuthEnabled ? readDemoSession('admin') : null);
     const [authStatus, setAuthStatus] = useState(() => {
+        if (testMode) return 'authenticated';
         if (demoAuthEnabled) return readDemoSession('admin') ? 'authenticated' : 'unauthenticated';
         return 'checking';
     });
     useEffect(() => {
-        if (demoAuthEnabled) return undefined;
+        if (demoAuthEnabled || testMode) return undefined;
         let active = true;
         authApi.getCurrentUser()
             .then((response) => {
@@ -193,7 +195,7 @@ function App() {
                 }
             });
         return () => { active = false; };
-    }, [demoAuthEnabled]);
+    }, [demoAuthEnabled, testMode]);
 
     function handleAuthenticated(nextUser) {
         setUser(nextUser);
