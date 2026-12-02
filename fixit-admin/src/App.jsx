@@ -41,7 +41,7 @@ function Brand() {
     );
 }
 
-function Sidebar({ activePage, onNavigate, isOpen, sidebarRef, onClose, onLogout, isDemoUser }) {
+function Sidebar({ activePage, onNavigate, isOpen, sidebarRef, onClose, onLogout, isDemoUser, user }) {
     const groups = [...new Set(navigation.map((item) => item.group))];
 
     return (
@@ -71,10 +71,10 @@ function Sidebar({ activePage, onNavigate, isOpen, sidebarRef, onClose, onLogout
             <div className="sidebar-footer">
                 <div className="admin-user">
                     <span className="admin-avatar">AD</span>
-                    <span><strong>Admin workspace</strong><small>Demo account</small></span>
+                    <span><strong>{user?.name || 'Admin workspace'}</strong><small>{isDemoUser ? 'Demo account' : user?.email || 'Administrator account'}</small></span>
                 </div>
                 <p>FixIt operations console</p>
-                {isDemoUser && <button className="admin-demo-logout" type="button" onClick={onLogout}><i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" /> Log out</button>}
+                <button className="admin-demo-logout" type="button" onClick={onLogout}><i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" /> Log out</button>
             </div>
         </aside>
     );
