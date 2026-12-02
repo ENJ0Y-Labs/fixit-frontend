@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
 import { FixitAsyncBoundary } from './FixitAsyncBoundary.jsx';
+import { authApi } from './api/auth.js';
+import { ApiError } from './api/client.js';
 import { createDemoUser, isDemoAuthEnabled, isDemoCredentials, readDemoSession, writeDemoSession, clearDemoSession } from '../../shared/demo-auth.js';
 import './DemoAuth.css';
 
@@ -103,35 +105,62 @@ function resolvePage(hash) {
     return navigation.find((item) => item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug)?.label ?? 'Not found';
 }
 
-function DemoAdminLogin({ onLogin }) {
-    const [email, setEmail] = useState('demo@fixit.local');
-    const [password, setPassword] = useState('FixitDemo123!');
+function getAuthenticatedUser(response) {
+    const payload = response?.data ?? response;
+    return payload?.user ?? payload ?? null;
+}
+
+function AdminLogin({ onAuthenticated }) {
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
     const [error, setError] = useState('');
-    function submit(event) {
+    const [submitting, setSubmitting] = useState(false);
+
+    async function submit(event) {
         event.preventDefault();
-        if (!isDemoCredentials(email, password)) {
-            setError('The demo email or password is incorrect.');
+        setError('');
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()) || !password) {
+            setError('Enter a valid email address and password.');
             return;
         }
-        onLogin();
+        setSubmitting(true);
+        try {
+            if (isDemoAuthEnabled() && isDemoCredentials(email, password)) {
+                const user = createDemoUser('admin');
+                writeDemoSession(user);
+                onAuthenticated(user);
+                return;
+            }
+            const user = getAuthenticatedUser(await authApi.login({ email: email.trim(), password }));
+            if (!user || typeof user !== 'object') throw new Error('The server did not return an authenticated account.');
+            if (String(user.role || '').toLowerCase() !== 'admin') {
+                throw new Error('This account does not have administrator access.');
+            }
+            onAuthenticated(user);
+        } catch (requestError) {
+            setError(requestError instanceof ApiError ? requestError.message : requestError?.message || 'We could not sign you in. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
     }
+
     return (
         <main className="admin-demo-auth-page">
             <section className="admin-demo-auth-card" aria-labelledby="admin-demo-title">
                 <a className="admin-demo-brand" href="#dashboard"><img src="/brand/logo.png" alt="" /><span><strong>FixIt</strong><small>Admin workspace</small></span></a>
-                <p className="eyebrow">LOCAL DEMO ACCESS</p>
+                <p className="eyebrow">{isDemoAuthEnabled() ? 'ADMINISTRATOR ACCESS' : 'SECURE ADMINISTRATOR ACCESS'}</p>
                 <h1 id="admin-demo-title">Welcome back</h1>
-                <p className="admin-demo-description">Sign in to explore the FixIt administration workspace.</p>
+                <p className="admin-demo-description">Sign in with an administrator account provisioned by an authorized operator.</p>
                 {error && <p className="admin-demo-error" role="alert">{error}</p>}
-                <form onSubmit={submit}>
+                <form onSubmit={submit} noValidate>
                     <label htmlFor="admin-demo-email">Email address</label>
                     <input id="admin-demo-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
                     <label htmlFor="admin-demo-password">Password</label>
                     <input id="admin-demo-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-                    <button className="admin-demo-submit" type="submit">Sign in to admin workspace</button>
+                    <button className="admin-demo-submit" type="submit" disabled={submitting}>{submitting ? 'Signing in…' : 'Sign in to admin workspace'}</button>
                 </form>
-                <p className="admin-demo-hint">Demo account: <strong>demo@fixit.local</strong><br />Password: <strong>FixitDemo123!</strong></p>
-                <p className="admin-demo-warning">Local development only. Demo access does not authenticate with the backend.</p>
+                {isDemoAuthEnabled() && <p className="admin-demo-hint">Local demo: <strong>demo@fixit.local</strong><br />Password: <strong>FixitDemo123!</strong></p>}
+                <p className="admin-demo-warning">Administrator permissions are verified by the backend. This screen does not grant admin access by itself.</p>
             </section>
         </main>
     );
@@ -139,11 +168,49 @@ function DemoAdminLogin({ onLogin }) {
 
 function App() {
     const demoAuthEnabled = isDemoAuthEnabled();
-    const [demoUser, setDemoUser] = useState(() => demoAuthEnabled ? readDemoSession('admin') : null);
-    const [demoStatus, setDemoStatus] = useState(() => {
-        if (!demoAuthEnabled) return 'ready';
-        return readDemoSession('admin') ? 'ready' : 'login';
+    const [user, setUser] = useState(() => demoAuthEnabled ? readDemoSession('admin') : null);
+    const [authStatus, setAuthStatus] = useState(() => {
+        if (demoAuthEnabled) return readDemoSession('admin') ? 'authenticated' : 'unauthenticated';
+        return 'checking';
     });
+    useEffect(() => {
+        if (demoAuthEnabled) return undefined;
+        let active = true;
+        authApi.getCurrentUser()
+            .then((response) => {
+                if (!active) return;
+                const currentUser = getAuthenticatedUser(response);
+                if (!currentUser || String(currentUser.role || '').toLowerCase() !== 'admin') {
+                    throw new Error('This account does not have administrator access.');
+                }
+                setUser(currentUser);
+                setAuthStatus('authenticated');
+            })
+            .catch(() => {
+                if (active) {
+                    setUser(null);
+                    setAuthStatus('unauthenticated');
+                }
+            });
+        return () => { active = false; };
+    }, [demoAuthEnabled]);
+
+    function handleAuthenticated(nextUser) {
+        setUser(nextUser);
+        setAuthStatus('authenticated');
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + '#dashboard');
+    }
+
+    async function handleLogout() {
+        if (user?.isDemo) clearDemoSession('admin');
+        else {
+            try { await authApi.logout(); } catch { /* Local access is cleared even if logout cannot be confirmed. */ }
+        }
+        setUser(null);
+        setAuthStatus('unauthenticated');
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    }
+
     const [activePage, setActivePage] = useState(() => resolvePage(window.location.hash));
     function handleDemoLogin() {
         const user = createDemoUser('admin');
@@ -193,8 +260,8 @@ function App() {
         return () => window.removeEventListener('hashchange', handleHashChange);
     }, []);
 
-    if (demoStatus === 'checking') return <main className="admin-demo-loading" role="status">Preparing admin workspace…</main>;
-    if (demoStatus === 'login') return <DemoAdminLogin onLogin={handleDemoLogin} />;
+    if (authStatus === 'checking') return <main className="admin-demo-loading" role="status">Checking administrator session…</main>;
+    if (authStatus !== 'authenticated' || !user) return <AdminLogin onAuthenticated={handleAuthenticated} />;
 
     function navigateTo(page) {
         setActivePage(page);
@@ -204,7 +271,7 @@ function App() {
 
     return (
         <div className="admin-app">
-            <Sidebar activePage={activePage} onNavigate={navigateTo} isOpen={menuOpen} sidebarRef={sidebarRef} onClose={() => setMenuOpen(false)} onLogout={handleDemoLogout} isDemoUser={Boolean(demoUser)} />
+            <Sidebar activePage={activePage} onNavigate={navigateTo} isOpen={menuOpen} sidebarRef={sidebarRef} onClose={() => setMenuOpen(false)} onLogout={handleLogout} isDemoUser={Boolean(user?.isDemo)} user={user} />
             <button
                 className={`mobile-backdrop${menuOpen ? ' is-visible' : ''}`}
                 type="button"
@@ -228,7 +295,7 @@ function App() {
                         <span className="breadcrumb">FixIt <span aria-hidden="true">/</span> {activePage}</span>
                     </div>
                     <div className="topbar-right">
-                        <span className="environment-tag">DEMO</span>
+                        <span className="environment-tag">{user?.isDemo ? "DEMO" : "LIVE"}</span>
                         <button className="icon-button notification-button" type="button" aria-label="Notifications are not connected" disabled><i className="fa-regular fa-bell" aria-hidden="true" /></button>
                         <span className="topbar-avatar" aria-label="Demo administrator">AD</span>
                     </div>
