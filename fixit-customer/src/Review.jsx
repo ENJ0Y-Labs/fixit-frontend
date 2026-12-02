@@ -1,11 +1,18 @@
+
 import './styles/pages/jobs.css';
 import { useEffect, useRef, useState } from 'react';
 import avatarPlaceholder from './assets/avatar-placeholder.svg';
 
+const RATING_LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+
 function Review({ job, onClose, onSubmit }) {
-    const [selectedFiles, setSelectedFiles] = useState([]);
     const dialogRef = useRef(null);
     const closeButtonRef = useRef(null);
+    const [rating, setRating] = useState(0);
+    const [comment, setComment] = useState('');
+    const [anonymous, setAnonymous] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
 
     useEffect(() => {
         const previouslyFocused = document.activeElement;
@@ -41,25 +48,35 @@ function Review({ job, onClose, onSubmit }) {
         };
     }, [onClose]);
 
-    function handleFileChange(event) {
-        setSelectedFiles(Array.from(event.target.files ?? []).slice(0, 4));
-    }
+    const handleSubmit = async () => {
+        if (!rating || submitting) return;
+        setSubmitting(true);
+        setError('');
+        try {
+            await onSubmit?.({ rating, comment: comment.trim() || null, anonymous });
+        } catch (submitError) {
+            setError(submitError?.message || 'Your review could not be submitted. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const providerName = job?.provider?.name || job?.providerName || 'Assigned provider';
 
     return (
         <div className="review-overlay" role="presentation">
             <div ref={dialogRef} className="review" role="dialog" aria-modal="true" aria-labelledby="review-title" tabIndex="-1">
                 <aside className="review-provider">
                     <div className="review-avatar">
-                        <img src={avatarPlaceholder} alt="Provider" />
+                        <img src={avatarPlaceholder} alt="" />
                     </div>
                     <div className="review-provider-copy">
-                        <h2>{job?.provider || 'Emeka Nwachukwu'}</h2>
-                        <p>Professional Plumber</p>
+                        <h2>{providerName}</h2>
+                        <p>{job?.provider?.title || job?.provider?.profession || 'Service provider'}</p>
                     </div>
                     <div className="review-meta">
-                        <div><span>SERVICE PROVIDED</span><strong>{job?.title || 'Fixing Kitchen Sink Leak'}</strong></div>
-                        <div><span>SERVICE DATE</span><strong>Sat, 21 Feb 2026</strong></div>
-                        <div><span>TOTAL PAID</span><strong>₦12,500</strong></div>
+                        <div><span>SERVICE PROVIDED</span><strong>{job?.title || 'Completed job'}</strong></div>
+                        <div><span>SERVICE DATE</span><strong>{job?.dateStr || 'Not provided'}</strong></div>
                     </div>
                     <p className="review-note">Reviews help our community grow safely and fairly.</p>
                 </aside>
@@ -75,52 +92,53 @@ function Review({ job, onClose, onSubmit }) {
                     <div className="review-section">
                         <p className="review-label">RATE YOUR OVERALL EXPERIENCE</p>
                         <div className="rating-row">
-                            <div className="stars" aria-label="4 out of 5 stars">
-                                <i className="fa-solid fa-star"></i>
-                                <i className="fa-solid fa-star"></i>
-                                <i className="fa-solid fa-star"></i>
-                                <i className="fa-solid fa-star"></i>
-                                <i className="fa-regular fa-star"></i>
+                            <div className="stars" role="group" aria-label="Rate your experience">
+                                {[1, 2, 3, 4, 5].map((value) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        className="rating-star-button"
+                                        aria-label={`${value} out of 5 stars`}
+                                        aria-pressed={rating === value}
+                                        onClick={() => setRating(value)}
+                                    >
+                                        <i className={value <= rating ? 'fa-solid fa-star' : 'fa-regular fa-star'} aria-hidden="true"></i>
+                                    </button>
+                                ))}
                             </div>
                             <div className="rating-divider"></div>
                             <div>
-                                <strong>Good</strong>
-                                <span>4.0 out of 5.0</span>
+                                <strong>{RATING_LABELS[rating] || 'Select a rating'}</strong>
+                                <span>{rating ? `${rating}.0 out of 5.0` : 'No rating selected'}</span>
                             </div>
                         </div>
                     </div>
 
                     <div className="review-section">
                         <label className="review-label" htmlFor="review-details">SHARE MORE DETAILS</label>
-                        <textarea name="review-details" id="review-details" placeholder="Was the provider punctual? Did they have the right tools? How satisfied are you with the quality of work?"></textarea>
+                        <textarea
+                            name="review-details"
+                            id="review-details"
+                            maxLength={2000}
+                            value={comment}
+                            onChange={(event) => setComment(event.target.value)}
+                            placeholder="Was the provider punctual? Did they have the right tools? How satisfied are you with the quality of work?"
+                        />
+                        <small>{comment.length}/2000 characters</small>
                     </div>
 
-                    <div className="review-section photo-section">
-                        <div className="photo-header">
-                            <p className="review-label">ADD PHOTOS (OPTIONAL)</p>
-                            <span>Up to 4 photos</span>
-                        </div>
-                        <div className="photo-row">
-                            <label className="upload-box" htmlFor="review-photos">
-                                <i className="fa-solid fa-camera"></i>
-                                <span>Upload</span>
-                                <input type="file" id="review-photos" accept="image/*" multiple onChange={handleFileChange} />
-                            </label>
-                            {[0, 1, 2].map((slot) => (
-                                <div className={`photo-slot${selectedFiles[slot] ? ' has-file' : ''}`} key={slot}>
-                                    {selectedFiles[slot] ? <span>{selectedFiles[slot].name}</span> : null}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+                    <p className="review-note">Photo attachments are not supported yet.</p>
+                    {error && <p className="job-action-error" role="alert">{error}</p>}
 
                     <div className="review-actions">
                         <label className="anonymous-option">
-                            <input type="checkbox" name="anonymous" />
+                            <input type="checkbox" name="anonymous" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
                             <span>Post anonymously</span>
                         </label>
-                        <button type="button" className="outline-button" onClick={onClose}>Cancel</button>
-                        <button type="button" className="dark-button" onClick={onSubmit}>Submit Review</button>
+                        <button type="button" className="outline-button" onClick={onClose} disabled={submitting}>Cancel</button>
+                        <button type="button" className="dark-button" onClick={handleSubmit} disabled={!rating || submitting}>
+                            {submitting ? 'Submitting…' : 'Submit Review'}
+                        </button>
                     </div>
                 </section>
             </div>
