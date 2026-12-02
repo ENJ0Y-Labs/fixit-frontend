@@ -436,7 +436,7 @@ describe('admin settings workspace', () => {
         expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
         fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } });
         fireEvent.click(screen.getByRole('button', { name: 'Sign in to admin workspace' }));
-        expect(screen.getByRole('alert')).toHaveTextContent(/incorrect/i);
+        expect(await screen.findByRole('alert')).toHaveTextContent(/incorrect/i);
         fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'FixitDemo123!' } });
         fireEvent.click(screen.getByRole('button', { name: 'Sign in to admin workspace' }));
         expect(await screen.findByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument();

@@ -114,9 +114,9 @@ describe('provider API client', () => {
 
         await expect(client.get('/provider/me')).rejects.toMatchObject({
             name: 'ApiError',
-            code: 'HTTP_ERROR',
+            code: 'NOT_CONFIRMED',
             status: 401,
-            message: 'Your session may have expired. Sign in again and retry.',
+            message: 'Backend-owned message',
             payload,
         });
     });

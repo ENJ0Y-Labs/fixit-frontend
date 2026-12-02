@@ -114,7 +114,7 @@ describe('customer API client', () => {
 
         await expect(client.get('/customer/me')).rejects.toMatchObject({
             name: 'ApiError',
-            code: 'HTTP_ERROR',
+            code: 'NOT_CONFIRMED',
             status: 401,
             message: 'Backend-owned message',
             payload,
@@ -185,4 +185,29 @@ describe('customer API client', () => {
 
         await expect(client.get('/health')).resolves.toBe('Service temporarily unavailable');
     });
+    it('reuses the session CSRF token returned by login for later mutations', async () => {
+        const fetchImpl = vi.fn()
+            .mockResolvedValueOnce(response({ body: { data: { csrfToken: 'csrf-secret' } } }))
+            .mockResolvedValueOnce(response());
+        const client = createApiClient({ baseUrl: 'https://api.example.test/api/v1', fetchImpl });
+
+        await client.post('auth/login', { email: 'customer@example.com', password: 'password' });
+        await client.post('customer/me/jobs', { title: 'Repair a tap' });
+
+        const [, options] = fetchImpl.mock.calls[1];
+        expect(options.headers.get('X-CSRF-Token')).toBe('csrf-secret');
+    });
+
+    it('uses FastAPI detail messages and codes for failed requests', async () => {
+        const payload = { detail: { code: 'CSRF_INVALID', message: 'CSRF validation failed.' } };
+        const fetchImpl = vi.fn().mockResolvedValue(response({ status: 403, body: payload }));
+        const client = createApiClient({ baseUrl: 'https://api.example.test/api/v1', fetchImpl });
+
+        await expect(client.post('customer/me/jobs', {})).rejects.toMatchObject({
+            code: 'CSRF_INVALID',
+            status: 403,
+            message: 'CSRF validation failed.',
+        });
+    });
+
 });
