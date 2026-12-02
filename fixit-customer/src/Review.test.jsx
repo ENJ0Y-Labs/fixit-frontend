@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Review from './Review.jsx';
 
@@ -17,6 +18,7 @@ describe('customer review dialog accessibility', () => {
         const submitButton = screen.getByRole('button', { name: 'Submit Review' });
 
         expect(closeButton).toHaveFocus();
+        fireEvent.click(screen.getByRole('button', { name: '5 out of 5 stars' }));
         submitButton.focus();
         fireEvent.keyDown(submitButton, { key: 'Tab' });
         expect(closeButton).toHaveFocus();
@@ -41,7 +43,9 @@ describe('customer review dialog accessibility', () => {
             target: { value: 'Excellent work.' },
         });
         fireEvent.click(screen.getByLabelText('Post anonymously'));
-        fireEvent.click(screen.getByRole('button', { name: 'Submit Review' }));
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Submit Review' }));
+        });
 
         await vi.waitFor(() => {
             expect(onSubmit).toHaveBeenCalledWith({
@@ -60,7 +64,9 @@ describe('customer review dialog accessibility', () => {
         fireEvent.change(screen.getByLabelText('SHARE MORE DETAILS'), {
             target: { value: 'Good service.' },
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Submit Review' }));
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Submit Review' }));
+        });
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Review is not available yet.');
         expect(screen.getByLabelText('SHARE MORE DETAILS')).toHaveValue('Good service.');
