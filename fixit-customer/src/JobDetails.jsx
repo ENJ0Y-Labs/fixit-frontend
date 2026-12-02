@@ -2,7 +2,7 @@ import { useState } from 'react';
 import './styles/pages/jobs.css';
 import JobDetailsPageProps from './jobdetails/JobDetailsPageProps';
 
-function JobDetails({ job, loading = false, error = '', cancelError = '', onBack, onPayment, onCancel, onRetry }) {
+function JobDetails({ job, loading = false, error = '', cancelError = '', onBack, onPayment, onCancel, onRetry, onReview }) {
     const [cancelling, setCancelling] = useState(false);
     const [actionError, setActionError] = useState('');
     const canCancel = job?.canCancel === true;
@@ -38,7 +38,7 @@ function JobDetails({ job, loading = false, error = '', cancelError = '', onBack
                 ) : job ? (
                     <div className="job-details-content">
                         {(actionError || cancelError) && <p className="job-action-error" role="alert">{actionError || cancelError}</p>}
-                        <JobDetailsPageProps {...job} providerName={job.providerName} agreedprice={job.agreedprice} paymentId={job.paymentId} onPayment={onPayment} />
+                        <JobDetailsPageProps {...job} providerName={job.providerName} agreedprice={job.agreedprice} paymentId={job.paymentId} onPayment={onPayment} onReview={onReview} />
                     </div>
                 ) : (
                     <section className="job-details-state" role="alert"><i className="fa-solid fa-circle-question" aria-hidden="true"></i><h2>No job selected</h2><p>Return to My Jobs and choose a service request to view its details.</p><button type="button" className="dark-button" onClick={onBack}>Back to My Jobs</button></section>
