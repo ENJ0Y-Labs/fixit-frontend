@@ -65,7 +65,7 @@ npm run build
 
 The application includes a responsive provider shell and a lightweight design system: CSS tokens, typography, buttons, form controls, cards, status badges, dialog styling, visible keyboard focus, and a desktop sidebar that becomes a dismissible mobile navigation drawer. The dashboard content is illustrative mock data and is not connected to an API.
 
-The Messages, Earnings, Reviews, and Settings screens remain prototype screens until backend persistence is implemented and connected. Payouts are not simulated, and account settings are not described as saved unless a server confirms persistence.
+The Messages, Earnings, and Settings screens remain prototype screens until backend persistence is connected. The backend now exposes provider review data, but the Reviews screen still requires a screen-level API integration. Payouts are not simulated, and account settings are not described as saved unless a server confirms persistence.
 
 The component tests cover the dashboard render, active navigation, mobile menu open/close behavior, and the documented screen states. Check responsive layouts manually at 320, 375, 768, 1024, and 1440 pixels. Use Tab and Shift+Tab to check focus visibility, Enter/Space to activate controls, and Escape to close the mobile menu.
 
