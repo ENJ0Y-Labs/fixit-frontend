@@ -104,18 +104,19 @@ export class ApiError extends Error {
     }
 }
 
-function messageForStatus(status) {
+function messageForStatus(status, payload) {
+    const serverMessage = payload?.detail?.message || payload?.error?.message || payload?.message;
+    if (typeof serverMessage === 'string' && serverMessage.trim() && serverMessage.length <= 240) {
+        return serverMessage.trim();
+    }
     if (HTTP_ERROR_MESSAGES[status]) {
         return HTTP_ERROR_MESSAGES[status];
     }
-
     if (status >= 500) {
         return 'The server could not complete the request. Try again later.';
     }
-
     return 'The request failed. Please try again.';
 }
-
 /**
  * Creates the admin app's shared HTTP client.
  *
@@ -130,6 +131,7 @@ export function createApiClient({
     headers: defaultHeaders = {},
 } = {}) {
     const normalizedBaseUrl = normalizeBaseUrl(baseUrl);
+    let csrfToken = null;
 
     async function request(path, options = {}) {
         if (!normalizedBaseUrl) {
@@ -161,6 +163,11 @@ export function createApiClient({
             headers.set('Accept', 'application/json');
         }
 
+        const requestMethod = (fetchOptions.method || 'GET').toUpperCase();
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(requestMethod) && csrfToken && !headers.has('X-CSRF-Token')) {
+            headers.set('X-CSRF-Token', csrfToken);
+        }
+
         let requestBody = body;
         if (
             body !== undefined
@@ -180,7 +187,7 @@ export function createApiClient({
         try {
             response = await fetchImpl(url.href, {
                 ...fetchOptions,
-                method: (fetchOptions.method || 'GET').toUpperCase(),
+                method: requestMethod,
                 headers,
                 credentials: requestCredentials,
                 ...(requestBody === undefined ? {} : { body: requestBody }),
@@ -207,10 +214,12 @@ export function createApiClient({
             });
         }
 
+        csrfToken = payload?.data?.csrfToken || csrfToken;
+
         if (!response.ok) {
-            throw new ApiError(messageForStatus(response.status), {
+            throw new ApiError(messageForStatus(response.status, payload), {
                 status: response.status,
-                code: 'HTTP_ERROR',
+                code: payload?.detail?.code || payload?.error?.code || 'HTTP_ERROR',
                 payload,
                 retryAfter: response.headers?.get?.('Retry-After') || null,
             });
