@@ -111,7 +111,7 @@ function getAuthenticatedUser(response) {
 }
 
 function AdminLogin({ onAuthenticated }) {
-    const [email, setEmail] = useState(() => isDemoAuthEnabled() ? 'demo@fixit.local' : '');
+    const [email, setEmail] = useState('demo@fixit.local');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -119,7 +119,7 @@ function AdminLogin({ onAuthenticated }) {
     async function submit(event) {
         event.preventDefault();
         setError('');
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()) || !password) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || !password) {
             setError('Enter a valid email address and password.');
             return;
         }
