@@ -153,7 +153,7 @@ See the [Admin README](./fixit-admin/README.md) for screen-level scope and manua
 
 ## Backend API contract and endpoint catalogue
 
-There is currently no backend repository or deployed API. The routes below are the **proposed FixIt v1 backend contract** that the frontend expects. They are a concrete implementation brief for the future backend, not proof that the endpoints already exist. Keep this section updated whenever the backend contract changes.
+The FastAPI backend is implemented in the separate [fixit-backend repository](https://github.com/ENJ0Y-Labs/fixit-backend). The routes below document the frontend-facing API contract; they are not proof that a production API has been deployed. Keep this section updated whenever the backend contract changes.
 
 ### API conventions
 
