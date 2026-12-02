@@ -10,7 +10,11 @@ This repository contains three independently runnable React applications:
 
 The applications share product principles and engineering rules, but each has its own Vite project and dependencies.
 
-> **Project status:** These are frontend prototypes, not production-connected applications. Much of the visible content uses illustrative data and local React state. A screen or interaction in the UI does not imply that an action is persisted, authorized, delivered, or processed by a backend.
+> **Project status:** The FastAPI implementation lives in [fixit-backend](https://github.com/ENJ0Y-Labs/fixit-backend). The frontend includes API clients and selected integrations, but several screens still use illustrative data and local React state. A screen or interaction does not imply that an action is persisted, authorized, delivered, or processed by the backend.
+
+## Production deployment
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for the three static-site project roots, build commands, production API URL configuration, HTTPS/CORS/cookie requirements, Android API URL coordination, and production smoke-test checklist.
 
 ## Repository structure
 
