@@ -221,7 +221,6 @@ function ProviderWorkspace({ onLogout }) {
         const remotePages = ['Available Jobs', 'My Jobs', 'Earnings', 'Reviews'];
         if (!remotePages.includes(activePage)) return undefined;
         let active = true;
-        setRemoteData({ page: activePage, status: 'loading', items: [], summary: null, payoutStatus: null });
         async function load() {
             try {
                 let items = [];
