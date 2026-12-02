@@ -10,7 +10,11 @@ This repository contains three independently runnable React applications:
 
 The applications share product principles and engineering rules, but each has its own Vite project and dependencies.
 
-> **Project status:** These are frontend prototypes, not production-connected applications. Much of the visible content uses illustrative data and local React state. A screen or interaction in the UI does not imply that an action is persisted, authorized, delivered, or processed by a backend.
+> **Project status:** The FastAPI implementation lives in [fixit-backend](https://github.com/ENJ0Y-Labs/fixit-backend). The frontend includes API clients and selected integrations, but several screens still use illustrative data and local React state. A screen or interaction does not imply that an action is persisted, authorized, delivered, or processed by the backend.
+
+## Production deployment
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for the three static-site project roots, build commands, production API URL configuration, HTTPS/CORS/cookie requirements, Android API URL coordination, and production smoke-test checklist.
 
 ## Repository structure
 
@@ -149,12 +153,12 @@ See the [Admin README](./fixit-admin/README.md) for screen-level scope and manua
 
 ## Backend API contract and endpoint catalogue
 
-There is currently no backend repository or deployed API. The routes below are the **proposed FixIt v1 backend contract** that the frontend expects. They are a concrete implementation brief for the future backend, not proof that the endpoints already exist. Keep this section updated whenever the backend contract changes.
+The FastAPI backend is implemented in the separate [fixit-backend repository](https://github.com/ENJ0Y-Labs/fixit-backend). The routes below document the frontend-facing API contract; they are not proof that a production API has been deployed. Keep this section updated whenever the backend contract changes.
 
 ### API conventions
 
-- Proposed API base: `http://localhost:3000/api/v1` for local development. Each app reads its public base URL from `VITE_API_BASE_URL`.
-- Every route below is relative to that base URL. Example: `GET /auth/me` resolves to `http://localhost:3000/api/v1/auth/me`.
+- Proposed API base: `http://localhost:8000/api/v1` for local development. Each app reads its public base URL from `VITE_API_BASE_URL`.
+- Every route below is relative to that base URL. Example: `GET /auth/me` resolves to `http://localhost:8000/api/v1/auth/me`.
 - Use JSON for request and response bodies except file uploads.
 - Recommended success envelope: `{ "data": <resource-or-list> }`. Recommended error envelope: `{ "error": { "code": "VALIDATION_ERROR", "message": "Readable message", "details": {} } }`.
 - Lists should return `{ "data": { "items": [], "nextCursor": null } }`; accept `limit` and opaque `cursor` query parameters. Define server-side maximum page sizes.
