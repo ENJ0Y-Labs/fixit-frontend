@@ -7,6 +7,9 @@ import { apiClient } from './client.js';
  */
 export const adminApi = {
     getDashboard: (query) => apiClient.get('admin/dashboard', { query }),
+    listNotifications: (query) => apiClient.get('admin/me/notifications', { query }),
+    markNotificationRead: (notificationId) => apiClient.patch(`admin/me/notifications/${encodeURIComponent(notificationId)}`, { read: true }),
+    listProviderDocuments: (providerId) => apiClient.get(`admin/providers/${encodeURIComponent(providerId)}/documents`),
     listCustomers: (query) => apiClient.get('admin/customers', { query }),
     getCustomer: (customerId) => apiClient.get(`admin/customers/${encodeURIComponent(customerId)}`),
     updateCustomer: (customerId, payload) => apiClient.patch(`admin/customers/${encodeURIComponent(customerId)}`, payload),
