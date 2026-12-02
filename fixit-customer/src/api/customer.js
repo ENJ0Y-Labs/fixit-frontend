@@ -1,10 +1,13 @@
 import { apiClient } from './client.js';
 
-/**
- * Customer resource API.
- * Paths are proposed in the repository root README and require a backend
- * implementation that follows that contract.
- */
+function uploadFile(file, purpose, jobId) {
+    const body = new FormData();
+    body.append('purpose', purpose);
+    if (jobId) body.append('jobId', jobId);
+    body.append('file', file);
+    return apiClient.post('uploads', body);
+}
+
 export const customerApi = {
     getProfile: () => apiClient.get('customer/me'),
     updateProfile: (payload) => apiClient.patch('customer/me', payload),
@@ -28,6 +31,8 @@ export const customerApi = {
     listNotifications: (query) => apiClient.get('customer/me/notifications', { query }),
     markNotificationRead: (notificationId) => apiClient.patch(`customer/me/notifications/${encodeURIComponent(notificationId)}`, { read: true }),
     createReview: (jobId, payload) => apiClient.post(`customer/me/jobs/${encodeURIComponent(jobId)}/review`, payload),
+    uploadProfileImage: (file) => uploadFile(file, 'PROFILE_IMAGE'),
+    uploadJobImage: (jobId, file) => uploadFile(file, 'JOB_IMAGE', jobId),
     listPayments: (query) => apiClient.get('customer/me/payments', { query }),
     createPaymentIntent: (jobId, payload) => apiClient.post(`customer/me/jobs/${encodeURIComponent(jobId)}/payment-intents`, payload),
     getPayment: (paymentId) => apiClient.get(`customer/me/payments/${encodeURIComponent(paymentId)}`),
