@@ -1,13 +1,21 @@
 import { apiClient } from './client.js';
 
-/**
- * Provider resource API.
- * Paths are proposed in the repository root README and require a backend
- * implementation that follows that contract.
- */
+function uploadFile(file, purpose, jobId) {
+    const body = new FormData();
+    body.append('purpose', purpose);
+    if (jobId) body.append('jobId', jobId);
+    body.append('file', file);
+    return apiClient.post('uploads', body);
+}
+
 export const providerApi = {
     getProfile: () => apiClient.get('provider/me'),
     updateProfile: (payload) => apiClient.patch('provider/me', payload),
+    uploadProfileImage: (file) => uploadFile(file, 'PROFILE_IMAGE'),
+    uploadVerificationDocument: (file) => uploadFile(file, 'PROVIDER_DOCUMENT'),
+    uploadJobImage: (jobId, file) => uploadFile(file, 'JOB_IMAGE', jobId),
+    listJobUploads: (jobId) => apiClient.get('uploads', { query: { jobId } }),
+    listDocuments: () => apiClient.get('uploads', { query: { purpose: 'PROVIDER_DOCUMENT' } }),
     listServices: () => apiClient.get('provider/me/services'),
     createService: (payload) => apiClient.post('provider/me/services', payload),
     updateService: (serviceId, payload) => apiClient.patch(`provider/me/services/${encodeURIComponent(serviceId)}`, payload),
@@ -29,4 +37,5 @@ export const providerApi = {
     updateSettings: (payload) => apiClient.patch('provider/me/settings', payload),
     getDashboard: () => apiClient.get('provider/me/dashboard'),
     listNotifications: (query) => apiClient.get('provider/me/notifications', { query }),
+    markNotificationRead: (notificationId) => apiClient.patch(`provider/me/notifications/${encodeURIComponent(notificationId)}`, { read: true }),
 };
