@@ -1,6 +1,6 @@
 # Customer Jobs API Contract
 
-This document describes the proposed customer job endpoints consumed by the customer My Jobs and Job Details screens. The repository currently contains frontend API scaffolding only; these routes must be implemented and confirmed by the backend before live job data is available.
+This document describes the customer job and review endpoints. The backend implements the job routes and completed-job review route documented below. Payment intent creation is present as a fail-closed placeholder and does not create transactions.
 
 ## Endpoints
 
@@ -95,6 +95,24 @@ Required for useful job presentation:
 - `availableActions` to declare actions permitted for this resource and current state
 
 Customer-facing status values currently understood by the UI include `AWAITING_BIDS`, `IN_PROGRESS`, `COMPLETED`, and `CANCELLED`. The normalizer also accepts common aliases such as `PENDING`, `OPEN`, `ASSIGNED`, and `CANCELED`. The backend remains the source of truth and must document its canonical enum.
+
+## Reviews
+
+- `POST /customer/me/jobs/{jobId}/review`
+
+Request:
+
+```json
+{ "rating": 5, "comment": "Excellent work.", "anonymous": false }
+```
+
+The backend accepts ratings from 1 to 5, an optional comment up to 2,000 characters, and an optional anonymity flag. Only the customer who owns a job in `COMPLETED` status with an accepted provider can submit a review. One review per job is enforced. Anonymous reviews hide the customer's display name in review listings. Photo uploads are not supported.
+
+## Payment placeholder
+
+- `POST /customer/me/jobs/{jobId}/payment-intents`
+
+The backend verifies job ownership and then responds with HTTP 503 and `PAYMENT_PROVIDER_UNCONFIGURED`. No transaction is created. The checkout UI must remain disabled and must not claim escrow, payment success, SSL-encrypted card processing, or a refund policy.
 
 ## Cancellation
 

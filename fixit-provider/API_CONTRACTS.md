@@ -1,6 +1,6 @@
 # Provider API contracts
 
-**Status: proposed contract, not a statement of existing backend behavior.** The frontend currently has no confirmed provider API integration. Endpoint paths and payloads below are a concrete proposal for backend review; they must not be treated as live routes until the backend owner confirms the base path, authentication mechanism, field names, and status enums.
+**Status: partially implemented by `ENJ0Y-Labs/fixit-backend` Phase 7.** Provider profile, services, availability, jobs, bids, progress, earnings, and review-read endpoints are implemented under `/api/v1`. The frontend screens are not all connected to those endpoints yet. This document still contains proposals for features the backend has not implemented; each section must be checked against the backend API documentation before use.
 
 ## Contract rules
 
@@ -33,7 +33,7 @@ All paths below are relative to `VITE_API_BASE_URL`.
 | Conversation messages | `GET /provider/me/conversations/{conversationId}/messages` | List messages in a conversation |
 | Send message | `POST /provider/me/conversations/{conversationId}/messages` | Persist a message and return it |
 | Earnings/payment history | `GET /provider/me/earnings` | Return categorized earnings/payment records |
-| Reviews | `GET /provider/me/reviews` | Return reviews and an optional defined summary |
+| Reviews | `GET /provider/me/reviews?limit=50` | Implemented: return this provider’s reviews and `{ averageRating, count }` summary |
 | Settings | `GET /provider/me/settings`, `PATCH /provider/me/settings` | Read or persist supported preferences |
 | Dashboard | `GET /provider/me/dashboard` | Return server-derived dashboard counts and amounts |
 
@@ -164,4 +164,4 @@ Before integration starts, record decisions for:
 - [ ] Rate limits, retry behavior, and idempotency for mutations
 - [ ] Contract tests or a staging environment with representative responses
 
-The frontend has now implemented transport, authentication-call scaffolding, and provider resource-call scaffolding against this proposed route map. No backend repository or deployed API currently exists, so these calls are not live integrations. The future backend implementation must either honor this proposal or update this document and the root README before the UI is connected. Confirm the remaining decisions above before treating any route or payload as production contract.
+The frontend has implemented transport, authentication-call scaffolding, and provider resource-call scaffolding. The backend repository now implements the review read endpoint, but the Reviews screen remains unconnected until a separate screen integration task. No live payment or payout service exists. The future backend implementation must either honor this proposal or update this document and the root README before the UI is connected. Confirm the remaining decisions above before treating any route or payload as production contract.
